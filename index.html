@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>デタラメ・カラオケ | Detarame Karaoke</title>
+<style>
+  :root {
+    --bg-deep: #07090e;
+    --bg-panel: #101522;
+    --border-dim: rgba(255, 255, 255, 0.09);
+    --border-cyan: rgba(0, 212, 255, 0.35);
+    --cyan: #00d4ff;
+    --pink: #ff2a85;
+    --gold: #ffd166;
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: radial-gradient(circle at 50% 0%, #16223d 0%, var(--bg-deep) 58%, #040509 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 12px;
+    line-height: 1.4;
+    overflow-x: hidden;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1260px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel {
+    background: linear-gradient(165deg, rgba(20, 27, 43, 0.96), rgba(10, 14, 23, 0.98));
+    border: 1px solid var(--border-cyan);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    padding: 16px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--pink), var(--cyan));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 18px rgba(0, 212, 255, 0.35);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #ffffff, var(--cyan), var(--pink));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+    color: var(--text-sub);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #06080d;
+    border: 1px solid var(--border-dim);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .led {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #64748b;
+  }
+  .led.ready { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .led.playing { background: var(--pink); box-shadow: 0 0 10px var(--pink); animation: pulse 1.2s infinite; }
+  .led.paused { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .led.loading { background: var(--gold); animation: pulse 0.5s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Toast Notification */
+  .toast {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    font-weight: 700;
+    border: 1px solid var(--cyan);
+    background: rgba(0, 212, 255, 0.14);
+    color: #e0f2fe;
+  }
+  .toast.show { display: flex; }
+  .toast.warn { border-color: var(--gold); background: rgba(255, 209, 102, 0.16); color: #fef3c7; }
+  .toast.error { border-color: var(--pink); background: rgba(255, 42, 133, 0.18); color: #fce7f3; }
+  .toast-close {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  /* Responsive Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 980px) {
+    .main-grid {
+      grid-template-columns: 1.55fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .col-left, .col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* Now Playing Header */
+  .np-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-dim);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+
+  .np-info {
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 800;
+    background: rgba(0, 212, 255, 0.16);
+    color: var(--cyan);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+  }
+  .pill-badge.shifted {
+    background: rgba(255, 209, 102, 0.18);
+    color: var(--gold);
+    border-color: rgba(255, 209, 102, 0.45);
+  }
+
+  .video-toggle-btn {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 800;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.85);
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .video-toggle-btn.on {
+    border-color: var(--pink);
+    background: rgba(255, 42, 133, 0.22);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(255, 42, 133, 0.35);
+  }
+  .video-toggle-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .track-title {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 4px;
+  }
+
+  .track-meta {
+    font-size: 0.75rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .time-box {
+    font-family: var(--font-mono);
+    background: #05070c;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-md);
+    padding: 6px 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .time-cur {
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: var(--cyan);
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
+  }
+  .time-dur {
+    font-size: 0.9rem;
+    color: var(--text-sub);
+  }
+
+  /* Visual Stage */
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 195px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, #04060b 0%, #0b1426 100%);
+    border: 2px solid #1e293b;
+    box-shadow: inset 0 0 28px rgba(0, 212, 255, 0.12);
+    overflow: hidden;
+    margin-bottom: 10px;
+    transition: height 0.2s ease;
+  }
+  @media (min-width: 640px) {
+    .stage { height: 225px; }
+  }
+  .stage.video-active {
+    height: 250px;
+    background: #000;
+  }
+  @media (min-width: 640px) {
+    .stage.video-active { height: 340px; }
+  }
+
+  /* Fullscreen Stage */
+  .stage:fullscreen,
+  .stage:-webkit-full-screen {
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    border: none;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  #videoPlayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+    display: none;
+  }
+  #videoPlayer.show {
+    display: block;
+  }
+
+  #visualizer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+  #visualizer.hidden-for-video {
+    display: none;
+  }
+
+  .fullscreen-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(7, 9, 14, 0.8);
+    border: 1px solid rgba(0, 212, 255, 0.5);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+  .fullscreen-btn.show {
+    display: inline-flex;
+  }
+  .fullscreen-btn:hover {
+    background: rgba(0, 212, 255, 0.25);
+  }
+  .fullscreen-btn:active {
+    transform: scale(0.95);
+  }
+
+  .drop-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    background: rgba(9, 11, 16, 0.84);
+    border: 2px dashed rgba(0, 212, 255, 0.5);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .drop-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .drop-overlay.drag-active {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    border-color: var(--pink);
+    background: rgba(255, 42, 133, 0.16);
+  }
+  .drop-overlay strong {
+    font-size: 0.96rem;
+    color: #fff;
+    margin-top: 8px;
+  }
+  .drop-overlay span {
+    font-size: 0.78rem;
+    color: var(--cyan);
+    margin-top: 4px;
+  }
+
+  /* Level Meter Bar */
+  .level-meter-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .level-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-sub);
+    width: 28px;
+    font-weight: 800;
+  }
+  .level-track {
+    flex: 1;
+    height: 8px;
+    background: #05070c;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .level-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan) 0%, var(--gold) 70%, var(--pink) 100%);
+    transition: width 0.04s linear;
+  }
+
+  /* Sliders */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 999px;
+    background: #1e293b;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    margin-top: -6px;
+    background: #fff;
+    border: 3px solid var(--cyan);
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.85);
+  }
+  input[type="range"].pink::-webkit-slider-thumb {
+    border-color: var(--pink);
+    box-shadow: 0 0 10px rgba(255, 42, 133, 0.85);
+  }
+  input[type="range"].gold::-webkit-slider-thumb {
+    border-color: var(--gold);
+    box-shadow: 0 0 10px rgba(255, 209, 102, 0.85);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 10px;
+    border-radius: 999px;
+    background: #1e293b;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--cyan);
+  }
+
+  /* Buttons */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    color: inherit;
+  }
+  button:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+  }
+
+  .dam-btn {
+    background: linear-gradient(180deg, #1f293f 0%, #101625 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.08s ease, border-color 0.15s ease, filter 0.15s ease;
+    color: #f8fafc;
+  }
+  .dam-btn:hover:not(:disabled) {
+    border-color: var(--cyan);
+    filter: brightness(1.12);
+  }
+  .dam-btn:active:not(:disabled) {
+    transform: translateY(2px) scale(0.97);
+  }
+
+  .btn-add {
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--cyan);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Transport */
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-play {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), #b80054);
+    border: 2px solid rgba(255, 190, 220, 0.65);
+    box-shadow: 0 6px 24px rgba(255, 42, 133, 0.5), inset 0 2px 3px rgba(255, 255, 255, 0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 900;
+    transition: transform 0.1s ease;
+  }
+  .btn-play:active:not(:disabled) { transform: scale(0.94); }
+  .btn-play span { font-size: 0.65rem; letter-spacing: 0.1em; margin-top: 2px; }
+
+  /* Key & Tempo */
+  .kt-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 600px) {
+    .kt-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .kt-box {
+    background: rgba(5, 8, 15, 0.72);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md);
+    padding: 14px;
+  }
+
+  .kt-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .kt-label {
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+  }
+  .kt-label.gold { color: var(--gold); }
+  .kt-label.cyan { color: var(--cyan); }
+
+  .kt-val {
+    font-family: var(--font-mono);
+    font-size: 1.9rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .kt-val.gold { color: var(--gold); text-shadow: 0 0 12px rgba(255, 209, 102, 0.55); }
+  .kt-val.cyan { color: var(--cyan); text-shadow: 0 0 12px rgba(0, 212, 255, 0.55); }
+
+  .kt-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .kt-btn {
+    padding: 14px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .kt-btn .sym { font-size: 1.45rem; font-weight: 900; line-height: 1.1; }
+  .kt-btn .sub { font-size: 0.7rem; color: var(--text-sub); font-weight: 700; }
+
+  .btn-orig-reset {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    background: linear-gradient(180deg, rgba(255, 209, 102, 0.16), rgba(15, 20, 32, 0.92));
+  }
+
+  /* Mixer */
+  .mixer-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 600px) {
+    .mixer-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .slider-card {
+    background: rgba(5, 8, 15, 0.72);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md);
+    padding: 11px 13px;
+  }
+
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .slider-head label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #f1f5f9;
+  }
+  .slider-val {
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 900;
+  }
+  .slider-val.pink { color: var(--pink); }
+  .slider-val.gold { color: var(--gold); }
+  .slider-val.cyan { color: var(--cyan); }
+
+  .slider-note {
+    font-size: 0.68rem;
+    color: var(--text-sub);
+    margin-top: 5px;
+  }
+
+  /* Playlist */
+  .playlist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-dim);
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .playlist-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 900;
+  }
+  .count-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    background: #1e293b;
+    color: var(--cyan);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .playlist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 520px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .playlist-empty {
+    text-align: center;
+    padding: 36px 12px;
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    line-height: 1.6;
+  }
+
+  .track-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--border-dim);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .track-item:hover { border-color: rgba(255, 255, 255, 0.28); }
+  .track-item.active {
+    background: rgba(0, 212, 255, 0.14);
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.15);
+  }
+
+  .track-badge {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 900;
+    padding: 3px 6px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .track-badge.mv {
+    background: rgba(255, 42, 133, 0.22);
+    color: #ff80b8;
+    border: 1px solid rgba(255, 42, 133, 0.45);
+  }
+  .track-badge.audio {
+    background: rgba(0, 212, 255, 0.16);
+    color: var(--cyan);
+    border: 1px solid rgba(0, 212, 255, 0.35);
+  }
+
+  .track-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .track-item-name {
+    font-size: 0.88rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-item-sub {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .del-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .del-btn:hover {
+    background: rgba(255, 42, 133, 0.28);
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="panel header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">デタラメ・カラオケ</div>
+        <div class="brand-sub">DETARAME KARAOKE CONSOLE</div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="status-pill">
+        <span id="statusLed" class="led ready"></span>
+        <span id="statusText">READY</span>
+      </div>
+      <button id="addFilesBtn" class="dam-btn btn-add" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        曲・動画を追加
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastClose" class="toast-close" type="button" aria-label="閉じる">✕</button>
+  </div>
+
+  <!-- Main Grid -->
+  <main class="main-grid">
+
+    <!-- Left Column: Stage, Transport, Key/Tempo, Mixer -->
+    <div class="col-left">
+
+      <section class="panel">
+        <div class="np-head">
+          <div class="np-info">
+            <div class="eyebrow">
+              <span>NOW PLAYING</span>
+              <span id="pitchBadge" class="pill-badge">BYPASS</span>
+              <button id="videoToggleBtn" class="video-toggle-btn" type="button" disabled>映像 OFF</button>
+            </div>
+            <h1 id="trackTitle" class="track-title">MP3 / WAV / M4A / MP4 を追加してください</h1>
+            <div id="trackMeta" class="track-meta">ブラウザ完結・サーバー送信なし・MV映像＆75% OLAピッチシフト対応</div>
+          </div>
+          <div class="time-box">
+            <span id="curTime" class="time-cur">00:00</span>
+            <span id="durTime" class="time-dur">/ 00:00</span>
+          </div>
+        </div>
+
+        <!-- Visual Stage -->
+        <div id="dropZone" class="stage">
+          <video id="videoPlayer" playsinline preload="metadata"></video>
+          <canvas id="visualizer"></canvas>
+          <button id="fullscreenBtn" class="fullscreen-btn" type="button" aria-label="全画面表示">
+            <svg id="fsEnterIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <svg id="fsExitIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <polyline points="4 14 10 14 10 20"></polyline>
+              <polyline points="20 10 14 10 14 4"></polyline>
+              <line x1="14" y1="10" x2="21" y2="3"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span id="fsLabel">全画面</span>
+          </button>
+          <div id="dropOverlay" class="drop-overlay">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <strong>MP3 / WAV / M4A / MP4 / MOV / WebM をドロップ（複数可）</strong>
+            <span>またはここをクリックして予約リストに追加</span>
+          </div>
+          <input id="fileInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.webm,.m4v" multiple hidden>
+        </div>
+
+        <!-- Level Meter -->
+        <div class="level-meter-wrap">
+          <span class="level-label">LVL</span>
+          <div class="level-track">
+            <div id="levelFill" class="level-fill"></div>
+          </div>
+        </div>
+
+        <!-- Seek Bar -->
+        <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="再生位置">
+
+        <!-- Transport Controls -->
+        <div class="transport">
+          <button id="prevBtn" class="dam-btn btn-circle" type="button" disabled title="前の曲" aria-label="前の曲">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+            </svg>
+          </button>
+
+          <button id="stopBtn" class="dam-btn btn-circle" type="button" disabled title="停止" aria-label="停止">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            </svg>
+          </button>
+
+          <button id="playPauseBtn" class="btn-play" type="button" disabled aria-label="再生・一時停止">
+            <svg id="playIcon" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px;">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+            <svg id="pauseIcon" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+            </svg>
+            <span id="playLabel">PLAY</span>
+          </button>
+
+          <button id="nextBtn" class="dam-btn btn-circle" type="button" disabled title="次の曲" aria-label="次の曲">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Key & Tempo Controls -->
+      <section class="panel">
+        <div class="kt-grid">
+          <div class="kt-box">
+            <div class="kt-head">
+              <span class="kt-label gold">KEY CONTROL</span>
+              <span id="keyVal" class="kt-val gold">0</span>
+            </div>
+            <div class="kt-btns">
+              <button id="keyDownBtn" class="dam-btn kt-btn" type="button">
+                <span class="sym" style="color:var(--cyan);">−</span>
+                <span class="sub">下げる</span>
+              </button>
+              <button id="keyUpBtn" class="dam-btn kt-btn" type="button">
+                <span class="sym" style="color:var(--pink);">＋</span>
+                <span class="sub">上げる</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="kt-box">
+            <div class="kt-head">
+              <span class="kt-label cyan">TEMPO CONTROL</span>
+              <span id="tempoVal" class="kt-val cyan">1.00x</span>
+            </div>
+            <div class="kt-btns">
+              <button id="tempoDownBtn" class="dam-btn kt-btn" type="button">
+                <span class="sym" style="color:var(--cyan);">−</span>
+                <span class="sub">-0.05</span>
+              </button>
+              <button id="tempoUpBtn" class="dam-btn kt-btn" type="button">
+                <span class="sym" style="color:var(--pink);">＋</span>
+                <span class="sub">+0.05</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button id="origResetBtn" class="dam-btn btn-orig-reset" type="button">
+          原曲リセット（KEY 0 / TEMPO 1.00x）
+        </button>
+      </section>
+
+      <!-- Mixer -->
+      <section class="panel">
+        <div class="mixer-grid">
+          <div class="slider-card">
+            <div class="slider-head">
+              <label for="vocalCutSlider">ボーカルカット</label>
+              <span id="vocalCutVal" class="slider-val pink">80%</span>
+            </div>
+            <input id="vocalCutSlider" class="pink" type="range" min="0" max="100" value="80">
+            <div class="slider-note">L-R 位相反転によるセンター除去</div>
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-head">
+              <label for="guideVocalSlider">ガイドボーカル</label>
+              <span id="guideVocalVal" class="slider-val cyan">20%</span>
+            </div>
+            <input id="guideVocalSlider" type="range" min="0" max="100" value="20">
+            <div class="slider-note">原音（センターの声）のブレンド量</div>
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-head">
+              <label for="bassKeepSlider">重低音キープ</label>
+              <span id="bassKeepVal" class="slider-val gold">60%</span>
+            </div>
+            <input id="bassKeepSlider" class="gold" type="range" min="0" max="100" value="60">
+            <div class="slider-note">130Hz ローパスで低音・ドラムを補正</div>
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-head">
+              <label for="masterVolSlider">マスター音量</label>
+              <span id="masterVolVal" class="slider-val cyan">90%</span>
+            </div>
+            <input id="masterVolSlider" type="range" min="0" max="100" value="90">
+            <div class="slider-note">全体の出力ボリューム</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Right Column: Reservation Playlist -->
+    <div class="col-right">
+      <section class="panel">
+        <div class="playlist-head">
+          <div class="playlist-title">
+            <span class="led playing" style="width:8px;height:8px;"></span>
+            <span>予約リスト</span>
+            <span id="playlistCount" class="count-badge">0</span>
+          </div>
+          <button id="addFilesListBtn" class="dam-btn" type="button" style="padding:6px 12px;font-size:0.75rem;font-weight:800;color:var(--cyan);">
+            ＋ 追加
+          </button>
+        </div>
+
+        <div id="playlistContainer" class="playlist-list">
+          <div class="playlist-empty">
+            予約されている曲はありません。<br>
+            MP3 / WAV / M4A / MP4 / MOV / WebM を<br>
+            ドロップまたは「＋ 追加」してください。
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============================================================
+  // 1. DOM Element References
+  // ============================================================
+  const statusLed = document.getElementById('statusLed');
+  const statusText = document.getElementById('statusText');
+  const addFilesBtn = document.getElementById('addFilesBtn');
+  const addFilesListBtn = document.getElementById('addFilesListBtn');
+
+  const toast = document.getElementById('toast');
+  const toastText = document.getElementById('toastText');
+  const toastClose = document.getElementById('toastClose');
+
+  const pitchBadge = document.getElementById('pitchBadge');
+  const videoToggleBtn = document.getElementById('videoToggleBtn');
+  const trackTitle = document.getElementById('trackTitle');
+  const trackMeta = document.getElementById('trackMeta');
+  const curTimeEl = document.getElementById('curTime');
+  const durTimeEl = document.getElementById('durTime');
+
+  const dropZone = document.getElementById('dropZone');
+  const dropOverlay = document.getElementById('dropOverlay');
+  const videoPlayer = document.getElementById('videoPlayer');
+  const canvas = document.getElementById('visualizer');
+  const ctx2d = canvas.getContext('2d');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const fsEnterIcon = document.getElementById('fsEnterIcon');
+  const fsExitIcon = document.getElementById('fsExitIcon');
+  const fsLabel = document.getElementById('fsLabel');
+  const fileInput = document.getElementById('fileInput');
+  const levelFill = document.getElementById('levelFill');
+  const seekBar = document.getElementById('seekBar');
+
+  const prevBtn = document.getElementById('prevBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const playIcon = document.getElementById('playIcon');
+  const pauseIcon = document.getElementById('pauseIcon');
+  const playLabel = document.getElementById('playLabel');
+  const nextBtn = document.getElementById('nextBtn');
+
+  const keyValEl = document.getElementById('keyVal');
+  const keyDownBtn = document.getElementById('keyDownBtn');
+  const keyUpBtn = document.getElementById('keyUpBtn');
+
+  const tempoValEl = document.getElementById('tempoVal');
+  const tempoDownBtn = document.getElementById('tempoDownBtn');
+  const tempoUpBtn = document.getElementById('tempoUpBtn');
+  const origResetBtn = document.getElementById('origResetBtn');
+
+  const vocalCutSlider = document.getElementById('vocalCutSlider');
+  const vocalCutValEl = document.getElementById('vocalCutVal');
+  const guideVocalSlider = document.getElementById('guideVocalSlider');
+  const guideVocalValEl = document.getElementById('guideVocalVal');
+  const bassKeepSlider = document.getElementById('bassKeepSlider');
+  const bassKeepValEl = document.getElementById('bassKeepVal');
+  const masterVolSlider = document.getElementById('masterVolSlider');
+  const masterVolValEl = document.getElementById('masterVolVal');
+
+  const playlistCount = document.getElementById('playlistCount');
+  const playlistContainer = document.getElementById('playlistContainer');
+
+  // ============================================================
+  // 2. Application State
+  // ============================================================
+  let audioCtx = null;
+  let bufferSourceNode = null;
+  let videoElementSource = null; // Created once per <video> element
+
+  let mixBusNode = null;
+  let guideGainNode = null;
+  let vocalCutGainNode = null;
+  let bassGainNode = null;
+  let pitchShifter = null;
+  let analyserNode = null;
+  let masterGainNode = null;
+
+  let playlist = [];
+  let currentIndex = -1;
+  let isPlaying = false;
+  let isPaused = false;
+  let isManualStop = false;
+  let isSeeking = false;
+  let isVideoVisible = true;
+
+  let playStartCtxTime = 0;
+  let trackOffset = 0;
+
+  let currentKey = 0;       // -6 to +6 semitones
+  let currentTempo = 1.00;  // 0.70 to 1.30
+  let vocalCutPct = 80;
+  let guideVocalPct = 20;
+  let bassKeepPct = 60;
+  let masterVolPct = 90;
+
+  let progressRaf = 0;
+  let visRaf = 0;
+  let peakCaps = [];
+  let toastTimer = 0;
+
+  // ============================================================
+  // 3. Helper Functions
+  // ============================================================
+  function showToast(msg, type) {
+    toastText.textContent = msg;
+    toast.className = 'toast show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    if (type !== 'error') {
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4200);
+    }
+  }
+
+  function setStatus(label, mode) {
+    statusText.textContent = label;
+    statusLed.className = 'led ' + (mode || 'ready');
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return '00:00';
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function isVideoFile(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('video/')) return true;
+    return /\.(mp4|mov|webm|m4v)$/i.test(file.name || '');
+  }
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        throw new Error('このブラウザは Web Audio API に対応していません。');
+      }
+      audioCtx = new AC();
+    }
+    return audioCtx;
+  }
+
+  function readFileAsArrayBuffer(file) {
+    if (file && typeof file.arrayBuffer === 'function') {
+      return file.arrayBuffer();
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('FileReader error'));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function decodeAudioDataSafe(ctx, arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const done = (fn, val) => {
+        if (settled) return;
+        settled = true;
+        fn(val);
+      };
+      try {
+        const res = ctx.decodeAudioData(
+          arrayBuffer,
+          (buf) => done(resolve, buf),
+          (err) => done(reject, err || new Error('音声デコードに失敗しました。'))
+        );
+        if (res && typeof res.then === 'function') {
+          res.then(
+            (buf) => done(resolve, buf),
+            (err) => done(reject, err || new Error('音声デコードに失敗しました。'))
+          );
+        }
+      } catch (err) {
+        done(reject, err);
+      }
+    });
+  }
+
+  function getVideoDuration(objectUrl) {
+    return new Promise((resolve) => {
+      const temp = document.createElement('video');
+      temp.preload = 'metadata';
+      temp.muted = true;
+      temp.playsInline = true;
+      const finish = (dur) => {
+        temp.onloadedmetadata = null;
+        temp.onerror = null;
+        temp.removeAttribute('src');
+        try { temp.load(); } catch (_) {}
+        resolve(Number.isFinite(dur) && dur > 0 ? dur : 0);
+      };
+      temp.onloadedmetadata = () => finish(temp.duration);
+      temp.onerror = () => finish(0);
+      temp.src = objectUrl;
+    });
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.floor(rect.width));
+    const h = Math.max(50, Math.floor(rect.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function exitFullscreenSafe() {
+    try {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+  }
+
+  function updateFullscreenUI() {
+    const isFs = !!getFullscreenElement();
+    fsEnterIcon.style.display = isFs ? 'none' : 'block';
+    fsExitIcon.style.display = isFs ? 'block' : 'none';
+    fsLabel.textContent = isFs ? '解除' : '全画面';
+    fullscreenBtn.setAttribute('aria-label', isFs ? '全画面解除' : '全画面表示');
+  }
+
+  function updatePitchBadge() {
+    const isBypass = (currentKey === 0 && Math.abs(currentTempo - 1.0) < 0.001);
+    if (isBypass) {
+      pitchBadge.textContent = 'BYPASS';
+      pitchBadge.classList.remove('shifted');
+    } else {
+      const kStr = currentKey > 0 ? '+' + currentKey : String(currentKey);
+      pitchBadge.textContent = 'OLA K:' + kStr + ' T:' + currentTempo.toFixed(2) + 'x';
+      pitchBadge.classList.add('shifted');
+    }
+    if (pitchShifter) {
+      pitchShifter.setParams(currentKey, currentTempo);
+    }
+  }
+
+  function updateVideoStageUI() {
+    const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+    const isVid = !!(track && track.isVideo);
+    videoToggleBtn.disabled = !isVid;
+
+    if (isVid && isVideoVisible) {
+      videoToggleBtn.textContent = '映像 ON';
+      videoToggleBtn.classList.add('on');
+      videoPlayer.classList.add('show');
+      dropZone.classList.add('video-active');
+      canvas.classList.add('hidden-for-video');
+      fullscreenBtn.classList.add('show');
+    } else {
+      videoToggleBtn.textContent = '映像 OFF';
+      videoToggleBtn.classList.remove('on');
+      videoPlayer.classList.remove('show');
+      dropZone.classList.remove('video-active');
+      canvas.classList.remove('hidden-for-video');
+      fullscreenBtn.classList.remove('show');
+      if (getFullscreenElement() === dropZone) {
+        exitFullscreenSafe();
+      }
+    }
+    resizeCanvas();
+  }
+
+  function updateTimeUI(pos, dur) {
+    const safeDur = Math.max(0, Number.isFinite(dur) ? dur : 0);
+    const safePos = Math.max(0, Math.min(safeDur, Number.isFinite(pos) ? pos : 0));
+    curTimeEl.textContent = formatTime(safePos);
+    durTimeEl.textContent = '/ ' + formatTime(safeDur);
+  }
+
+  function updateTransportUI() {
+    if (isPlaying) {
+      playIcon.style.display = 'none';
+      pauseIcon.style.display = 'block';
+      playLabel.textContent = 'PAUSE';
+    } else {
+      playIcon.style.display = 'block';
+      pauseIcon.style.display = 'none';
+      playLabel.textContent = 'PLAY';
+    }
+    const hasTrack = currentIndex >= 0 && !!playlist[currentIndex];
+    playPauseBtn.disabled = !hasTrack;
+    stopBtn.disabled = !hasTrack;
+    seekBar.disabled = !hasTrack;
+    prevBtn.disabled = playlist.length < 2;
+    nextBtn.disabled = playlist.length < 2;
+  }
+
+  function applyMixerGains() {
+    const cut = vocalCutPct / 100;
+    const guide = guideVocalPct / 100;
+    const bass = bassKeepPct / 100;
+    const vol = masterVolPct / 100;
+
+    vocalCutValEl.textContent = vocalCutPct + '%';
+    guideVocalValEl.textContent = guideVocalPct + '%';
+    bassKeepValEl.textContent = bassKeepPct + '%';
+    masterVolValEl.textContent = masterVolPct + '%';
+
+    if (audioCtx && guideGainNode && vocalCutGainNode && bassGainNode && masterGainNode) {
+      const now = audioCtx.currentTime;
+      guideGainNode.gain.setTargetAtTime(guide, now, 0.02);
+      vocalCutGainNode.gain.setTargetAtTime(cut, now, 0.02);
+      bassGainNode.gain.setTargetAtTime(cut * bass * 1.15, now, 0.02);
+      masterGainNode.gain.setTargetAtTime(vol, now, 0.02);
+    }
+  }
+
+  // ============================================================
+  // 4. 4-Window 75% OLA Pitch Shifter
+  // ============================================================
+  function createPitchShifter(ctx) {
+    const bufferSize = 4096;
+    const ringSize = 16384;
+    const grainSize = 2048;
+    const numVoices = 4;
+
+    const ringL = new Float32Array(ringSize);
+    const ringR = new Float32Array(ringSize);
+    let writeIdx = 0;
+
+    const phases = new Float32Array(numVoices);
+    for (let v = 0; v < numVoices; v++) {
+      phases[v] = v / numVoices; // 0, 0.25, 0.5, 0.75
+    }
+
+    let keySemitones = 0;
+    let tempoRatio = 1.0;
+    let pitchFactor = 1.0;
+    let bypass = true;
+
+    const node = ctx.createScriptProcessor(bufferSize, 2, 2);
+
+    function readLinear(buf, pos) {
+      let p = pos % ringSize;
+      if (p < 0) p += ringSize;
+      const i0 = Math.floor(p);
+      const i1 = (i0 + 1) % ringSize;
+      const frac = p - i0;
+      return buf[i0] * (1.0 - frac) + buf[i1] * frac;
+    }
+
+    node.onaudioprocess = (e) => {
+      const inL = e.inputBuffer.getChannelData(0);
+      const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
+      const outL = e.outputBuffer.getChannelData(0);
+      const outR = e.outputBuffer.getChannelData(1);
+      const len = inL.length;
+
+      if (bypass) {
+        for (let i = 0; i < len; i++) {
+          outL[i] = inL[i];
+          outR[i] = inR[i];
+        }
+        return;
+      }
+
+      const phaseInc = (1.0 - pitchFactor) / grainSize;
+      const makeupGain = 1.4;
+
+      for (let i = 0; i < len; i++) {
+        ringL[writeIdx] = inL[i];
+        ringR[writeIdx] = inR[i];
+
+        let sumL = 0;
+        let sumR = 0;
+        let sumW = 0;
+
+        for (let v = 0; v < numVoices; v++) {
+          const ph = phases[v];
+          const w = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * ph));
+          const readPos = writeIdx - ph * grainSize;
+
+          sumL += readLinear(ringL, readPos) * w;
+          sumR += readLinear(ringR, readPos) * w;
+          sumW += w;
+
+          let nextPh = ph + phaseInc;
+          while (nextPh >= 1.0) nextPh -= 1.0;
+          while (nextPh < 0.0) nextPh += 1.0;
+          phases[v] = nextPh;
+        }
+
+        const norm = sumW || 1.0;
+        outL[i] = Math.tanh((sumL / norm) * makeupGain);
+        outR[i] = Math.tanh((sumR / norm) * makeupGain);
+
+        writeIdx = (writeIdx + 1) % ringSize;
+      }
+    };
+
+    return {
+      node,
+      setParams(key, tempo) {
+        keySemitones = key;
+        tempoRatio = Math.max(0.5, tempo || 1.0);
+        // Compensate with 1 / tempo so tempo changes preserve pitch
+        pitchFactor = Math.pow(2.0, keySemitones / 12.0) / tempoRatio;
+        bypass = (keySemitones === 0 && Math.abs(tempoRatio - 1.0) < 0.001);
+      },
+      dispose() {
+        node.onaudioprocess = null;
+        try { node.disconnect(); } catch (_) {}
+      }
+    };
+  }
+
+  // ============================================================
+  // 5. Audio Graph Management
+  // ============================================================
+  function cleanupGraph() {
+    if (bufferSourceNode) {
+      bufferSourceNode.onended = null;
+      try { bufferSourceNode.stop(); } catch (_) {}
+      try { bufferSourceNode.disconnect(); } catch (_) {}
+      bufferSourceNode = null;
+    }
+    if (videoElementSource) {
+      try { videoElementSource.disconnect(); } catch (_) {}
+    }
+    if (pitchShifter) {
+      pitchShifter.dispose();
+      pitchShifter = null;
+    }
+    [mixBusNode, guideGainNode, vocalCutGainNode, bassGainNode, analyserNode, masterGainNode].forEach((n) => {
+      if (n) {
+        try { n.disconnect(); } catch (_) {}
+      }
+    });
+    mixBusNode = null;
+    guideGainNode = null;
+    vocalCutGainNode = null;
+    bassGainNode = null;
+    analyserNode = null;
+    masterGainNode = null;
+  }
+
+  function connectSignalChain(inputNode, isMono, ctx) {
+    mixBusNode = ctx.createGain();
+    guideGainNode = ctx.createGain();
+    vocalCutGainNode = ctx.createGain();
+    bassGainNode = ctx.createGain();
+
+    // Guide vocal (original stereo blend)
+    inputNode.connect(guideGainNode);
+    guideGainNode.connect(mixBusNode);
+
+    if (!isMono) {
+      // L-R phase inversion
+      const splitter = ctx.createChannelSplitter(2);
+      inputNode.connect(splitter);
+
+      const invR = ctx.createGain();
+      invR.gain.value = -1.0;
+
+      const diffBus = ctx.createGain();
+      diffBus.gain.value = 0.85;
+
+      splitter.connect(diffBus, 0);
+      splitter.connect(invR, 1);
+      invR.connect(diffBus);
+
+      diffBus.connect(vocalCutGainNode);
+      vocalCutGainNode.connect(mixBusNode);
+
+      // 130Hz lowpass bass keep filter
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.value = 130;
+      lpf.Q.value = 0.7;
+
+      inputNode.connect(lpf);
+      lpf.connect(bassGainNode);
+      bassGainNode.connect(mixBusNode);
+    }
+
+    pitchShifter = createPitchShifter(ctx);
+    pitchShifter.setParams(currentKey, currentTempo);
+    updatePitchBadge();
+
+    analyserNode = ctx.createAnalyser();
+    analyserNode.fftSize = 128;
+    analyserNode.smoothingTimeConstant = 0.8;
+
+    masterGainNode = ctx.createGain();
+
+    mixBusNode.connect(pitchShifter.node);
+    pitchShifter.node.connect(analyserNode);
+    analyserNode.connect(masterGainNode);
+    masterGainNode.connect(ctx.destination);
+
+    applyMixerGains();
+  }
+
+  // ============================================================
+  // 6. Playback Control
+  // ============================================================
+  function getCurrentPos() {
+    const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+    if (track && track.isVideo) {
+      return videoPlayer.currentTime || 0;
+    }
+    if (!isPlaying || !audioCtx) return trackOffset;
+    return trackOffset + (audioCtx.currentTime - playStartCtxTime) * currentTempo;
+  }
+
+  async function startPlayback() {
+    if (currentIndex < 0 || !playlist[currentIndex]) return;
+    try {
+      const ctx = ensureAudioContext();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      isManualStop = false;
+      cleanupGraph();
+
+      const track = playlist[currentIndex];
+      const maxDur = track.duration > 0 ? track.duration : 0;
+      const startOffset = maxDur > 0 ? Math.max(0, Math.min(trackOffset, Math.max(0, maxDur - 0.05))) : Math.max(0, trackOffset);
+
+      if (track.isVideo) {
+        if (!videoElementSource) {
+          videoElementSource = ctx.createMediaElementSource(videoPlayer);
+        }
+        connectSignalChain(videoElementSource, false, ctx);
+
+        try {
+          videoPlayer.preservesPitch = false;
+          videoPlayer.mozPreservesPitch = false;
+          videoPlayer.webkitPreservesPitch = false;
+        } catch (_) {}
+        videoPlayer.playbackRate = currentTempo;
+
+        if (Math.abs((videoPlayer.currentTime || 0) - startOffset) > 0.15) {
+          videoPlayer.currentTime = startOffset;
+        }
+
+        await videoPlayer.play();
+        isPlaying = true;
+        isPaused = false;
+        updateTransportUI();
+        setStatus('PLAYING', 'playing');
+        startProgressLoop();
+        startVisualizer();
+      } else {
+        bufferSourceNode = ctx.createBufferSource();
+        bufferSourceNode.buffer = track.buffer;
+        bufferSourceNode.playbackRate.value = currentTempo;
+
+        connectSignalChain(bufferSourceNode, track.isMono, ctx);
+
+        playStartCtxTime = ctx.currentTime;
+        trackOffset = startOffset;
+
+        const mySource = bufferSourceNode;
+        bufferSourceNode.onended = () => {
+          if (mySource !== bufferSourceNode || isManualStop) return;
+          if (currentIndex + 1 < playlist.length) {
+            loadTrack(currentIndex + 1, true);
+          } else {
+            stopPlayback();
+          }
+        };
+
+        bufferSourceNode.start(0, startOffset);
+        isPlaying = true;
+        isPaused = false;
+        updateTransportUI();
+        setStatus('PLAYING', 'playing');
+        startProgressLoop();
+        startVisualizer();
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('再生を開始できませんでした: ' + (err.message || err), 'error');
+      stopPlayback();
+    }
+  }
+
+  function pausePlayback() {
+    if (!isPlaying) return;
+    try {
+      trackOffset = getCurrentPos();
+      isManualStop = true;
+      isPlaying = false;
+      isPaused = true;
+      const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+      if (track && track.isVideo) {
+        videoPlayer.pause();
+      }
+      cleanupGraph();
+      cancelAnimationFrame(progressRaf);
+      updateTransportUI();
+      setStatus('PAUSED', 'paused');
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function stopPlayback() {
+    try {
+      isManualStop = true;
+      isPlaying = false;
+      isPaused = false;
+      trackOffset = 0;
+      const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+      if (track && track.isVideo) {
+        videoPlayer.pause();
+        try { videoPlayer.currentTime = 0; } catch (_) {}
+      }
+      cleanupGraph();
+      cancelAnimationFrame(progressRaf);
+      levelFill.style.width = '0%';
+      updateTransportUI();
+      if (track) {
+        seekBar.value = '0';
+        updateTimeUI(0, track.duration);
+      }
+      setStatus('READY', 'ready');
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function loadTrack(idx, autoPlay) {
+    if (idx < 0 || idx >= playlist.length) return;
+    stopPlayback();
+    currentIndex = idx;
+
+    const track = playlist[idx];
+    trackTitle.textContent = track.name;
+
+    if (track.isVideo) {
+      trackMeta.textContent = 'MV 動画トラック / ' + (track.duration > 0 ? formatTime(track.duration) : '読込中…');
+      videoPlayer.src = track.objectUrl;
+      videoPlayer.currentTime = 0;
+      videoPlayer.playbackRate = currentTempo;
+      try {
+        videoPlayer.preservesPitch = false;
+        videoPlayer.mozPreservesPitch = false;
+        videoPlayer.webkitPreservesPitch = false;
+      } catch (_) {}
+    } else {
+      trackMeta.textContent = (track.isMono ? 'モノラル音源' : 'ステレオ音源') + ' / ' + Math.round(track.buffer.sampleRate / 1000) + 'kHz / ' + formatTime(track.duration);
+      if (track.isMono) {
+        showToast('モノラル音源のため、L-R位相反転によるボーカルカット効果は薄くなります。', 'warn');
+      }
+    }
+
+    seekBar.max = String(track.duration || 0);
+    seekBar.value = '0';
+    trackOffset = 0;
+    updateTimeUI(0, track.duration || 0);
+    updateVideoStageUI();
+    updateTransportUI();
+    renderPlaylist();
+
+    if (autoPlay) {
+      startPlayback();
+    } else {
+      setStatus('READY', 'ready');
+    }
+  }
+
+  // ============================================================
+  // 7. File Import & Playlist
+  // ============================================================
+  async function addFiles(files) {
+    let ctx;
+    try {
+      ctx = ensureAudioContext();
+    } catch (err) {
+      showToast(err.message || 'AudioContextの初期化に失敗しました。', 'error');
+      return;
+    }
+
+    setStatus('LOADING', 'loading');
+    showToast(files.length + '件のファイルを読み込み中…', '');
+    let added = 0;
+
+    for (const file of files) {
+      try {
+        if (isVideoFile(file)) {
+          const objectUrl = URL.createObjectURL(file);
+          const duration = await getVideoDuration(objectUrl);
+          playlist.push({
+            id: Date.now() + Math.random(),
+            name: (file.name || '動画').replace(/\.[^/.]+$/, ''),
+            isVideo: true,
+            objectUrl,
+            buffer: null,
+            duration,
+            isMono: false
+          });
+          added++;
+          if (currentIndex === -1) {
+            dropOverlay.classList.add('hidden');
+            loadTrack(playlist.length - 1, false);
+          }
+        } else {
+          const ab = await readFileAsArrayBuffer(file);
+          const audioBuf = await decodeAudioDataSafe(ctx, ab);
+          playlist.push({
+            id: Date.now() + Math.random(),
+            name: (file.name || '音声').replace(/\.[^/.]+$/, ''),
+            isVideo: false,
+            objectUrl: null,
+            buffer: audioBuf,
+            duration: audioBuf.duration,
+            isMono: audioBuf.numberOfChannels < 2
+          });
+          added++;
+          if (currentIndex === -1) {
+            dropOverlay.classList.add('hidden');
+            loadTrack(playlist.length - 1, false);
+          }
+        }
+        renderPlaylist();
+      } catch (err) {
+        console.error(err);
+        showToast('「' + (file.name || 'ファイル') + '」の読み込みに失敗しました。', 'error');
+      }
+    }
+
+    updateTransportUI();
+    renderPlaylist();
+
+    if (added > 0) {
+      dropOverlay.classList.add('hidden');
+      showToast(added + '曲を予約リストに追加しました。', '');
+      setStatus(isPlaying ? 'PLAYING' : (isPaused ? 'PAUSED' : 'READY'), isPlaying ? 'playing' : (isPaused ? 'paused' : 'ready'));
+    } else if (currentIndex === -1) {
+      setStatus('READY', 'ready');
+    }
+  }
+
+  function removeTrack(idx) {
+    const removed = playlist[idx];
+    const wasCurrent = (idx === currentIndex);
+    playlist.splice(idx, 1);
+
+    if (removed && removed.objectUrl) {
+      if (videoPlayer.getAttribute('src') === removed.objectUrl) {
+        videoPlayer.pause();
+        videoPlayer.removeAttribute('src');
+        try { videoPlayer.load(); } catch (_) {}
+      }
+      try { URL.revokeObjectURL(removed.objectUrl); } catch (_) {}
+    }
+
+    if (playlist.length === 0) {
+      stopPlayback();
+      currentIndex = -1;
+      trackTitle.textContent = 'MP3 / WAV / M4A / MP4 を追加してください';
+      trackMeta.textContent = 'ブラウザ完結・サーバー送信なし・MV映像＆75% OLAピッチシフト対応';
+      updateTimeUI(0, 0);
+      dropOverlay.classList.remove('hidden');
+      updateVideoStageUI();
+      updateTransportUI();
+      setStatus('READY', 'ready');
+    } else if (wasCurrent) {
+      const nextIdx = Math.min(idx, playlist.length - 1);
+      loadTrack(nextIdx, isPlaying);
+    } else if (idx < currentIndex) {
+      currentIndex--;
+    }
+    renderPlaylist();
+  }
+
+  function renderPlaylist() {
+    playlistCount.textContent = String(playlist.length);
+    prevBtn.disabled = playlist.length < 2;
+    nextBtn.disabled = playlist.length < 2;
+
+    if (playlist.length === 0) {
+      playlistContainer.innerHTML = '<div class="playlist-empty">予約されている曲はありません。<br>MP3 / WAV / M4A / MP4 / MOV / WebM を<br>ドロップまたは「＋ 追加」してください。</div>';
+      return;
+    }
+
+    playlistContainer.innerHTML = '';
+    playlist.forEach((track, idx) => {
+      const item = document.createElement('div');
+      item.className = 'track-item' + (idx === currentIndex ? ' active' : '');
+
+      const badge = document.createElement('span');
+      badge.className = 'track-badge ' + (track.isVideo ? 'mv' : 'audio');
+      badge.textContent = track.isVideo ? 'MV' : 'AUDIO';
+
+      const info = document.createElement('div');
+      info.className = 'track-item-info';
+
+      const name = document.createElement('div');
+      name.className = 'track-item-name';
+      name.textContent = track.name;
+
+      const sub = document.createElement('div');
+      sub.className = 'track-item-sub';
+      sub.textContent = formatTime(track.duration) + (track.isVideo ? ' ・ 動画' : (track.isMono ? ' ・ MONO' : ' ・ STEREO'));
+
+      info.appendChild(name);
+      info.appendChild(sub);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'del-btn';
+      delBtn.type = 'button';
+      delBtn.title = '削除';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeTrack(idx);
+      });
+
+      item.appendChild(badge);
+      item.appendChild(info);
+      item.appendChild(delBtn);
+
+      item.addEventListener('click', () => loadTrack(idx, true));
+      playlistContainer.appendChild(item);
+    });
+  }
+
+  // ============================================================
+  // 8. Progress Loop & Spectrum Visualizer
+  // ============================================================
+  function startProgressLoop() {
+    cancelAnimationFrame(progressRaf);
+    function tick() {
+      if (isPlaying && !isSeeking && currentIndex >= 0 && playlist[currentIndex]) {
+        const dur = playlist[currentIndex].duration || 0;
+        const pos = Math.min(dur, getCurrentPos());
+        seekBar.value = String(pos);
+        updateTimeUI(pos, dur);
+      }
+      if (isPlaying) {
+        progressRaf = requestAnimationFrame(tick);
+      }
+    }
+    tick();
+  }
+
+  function drawGrid(w, h) {
+    ctx2d.strokeStyle = 'rgba(0, 212, 255, 0.08)';
+    ctx2d.lineWidth = 1;
+    for (let y = 20; y < h; y += 22) {
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, y);
+      ctx2d.lineTo(w, y);
+      ctx2d.stroke();
+    }
+  }
+
+  function startVisualizer() {
+    cancelAnimationFrame(visRaf);
+    const bins = analyserNode ? analyserNode.frequencyBinCount : 64;
+    const data = new Uint8Array(bins);
+    if (peakCaps.length !== bins) peakCaps = new Array(bins).fill(0);
+
+    function draw() {
+      visRaf = requestAnimationFrame(draw);
+      const w = canvas.width;
+      const h = canvas.height;
+
+      let sum = 0;
+      if (analyserNode && isPlaying) {
+        analyserNode.getByteFrequencyData(data);
+        for (let i = 0; i < bins; i++) sum += data[i];
+        const avgPct = Math.min(100, (sum / (bins * 255)) * 180);
+        levelFill.style.width = avgPct.toFixed(1) + '%';
+      } else {
+        for (let i = 0; i < bins; i++) {
+          data[i] = Math.max(0, data[i] - 5);
+        }
+        levelFill.style.width = '0%';
+      }
+
+      if (canvas.classList.contains('hidden-for-video')) {
+        return;
+      }
+
+      ctx2d.clearRect(0, 0, w, h);
+      drawGrid(w, h);
+
+      const barCount = Math.min(48, bins);
+      const gap = 4;
+      const barW = Math.max(2, (w - gap * (barCount + 1)) / barCount);
+
+      const grad = ctx2d.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, '#00d4ff');
+      grad.addColorStop(0.55, '#ffd166');
+      grad.addColorStop(1, '#ff2a85');
+
+      for (let i = 0; i < barCount; i++) {
+        const val = data[i] || 0;
+        const barH = (val / 255) * (h - 10);
+        const x = gap + i * (barW + gap);
+        const y = h - barH;
+
+        peakCaps[i] = barH > peakCaps[i] ? barH : Math.max(0, peakCaps[i] - 1.5);
+
+        ctx2d.fillStyle = grad;
+        ctx2d.fillRect(x, y, barW, barH);
+
+        if (peakCaps[i] > 2) {
+          ctx2d.fillStyle = '#ffffff';
+          ctx2d.fillRect(x, h - peakCaps[i] - 3, barW, 2.5);
+        }
+      }
+    }
+    draw();
+  }
+
+  // ============================================================
+  // 9. Event Listeners
+  // ============================================================
+  toastClose.addEventListener('click', () => toast.classList.remove('show'));
+
+  [addFilesBtn, addFilesListBtn, dropOverlay].forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fileInput.click();
+    });
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    fileInput.value = '';
+    if (files.length > 0) addFiles(files);
+  });
+
+  ['dragenter', 'dragover'].forEach((evt) => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropOverlay.classList.add('drag-active');
+    });
+  });
+  ['dragleave', 'drop'].forEach((evt) => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropOverlay.classList.remove('drag-active');
+    });
+  });
+  dropZone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      addFiles(Array.from(e.dataTransfer.files));
+    }
+  });
+
+  videoToggleBtn.addEventListener('click', () => {
+    isVideoVisible = !isVideoVisible;
+    updateVideoStageUI();
+    showToast(isVideoVisible ? 'MV映像モード（映像 ON）' : '音声のみモード（映像 OFF）', '');
+  });
+
+  fullscreenBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try {
+      if (getFullscreenElement()) {
+        exitFullscreenSafe();
+      } else if (dropZone.requestFullscreen) {
+        dropZone.requestFullscreen();
+      } else if (dropZone.webkitRequestFullscreen) {
+        dropZone.webkitRequestFullscreen();
+      } else if (videoPlayer.webkitEnterFullscreen) {
+        videoPlayer.webkitEnterFullscreen();
+      } else {
+        showToast('このブラウザは全画面表示に対応していません。', 'warn');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('全画面表示を切り替えられませんでした。', 'warn');
+    }
+  });
+
+  document.addEventListener('fullscreenchange', updateFullscreenUI);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+  videoPlayer.addEventListener('ended', () => {
+    if (isManualStop || currentIndex < 0 || !playlist[currentIndex] || !playlist[currentIndex].isVideo) return;
+    if (currentIndex + 1 < playlist.length) {
+      loadTrack(currentIndex + 1, true);
+    } else {
+      stopPlayback();
+    }
+  });
+
+  videoPlayer.addEventListener('loadedmetadata', () => {
+    if (currentIndex >= 0 && playlist[currentIndex] && playlist[currentIndex].isVideo) {
+      const dur = videoPlayer.duration;
+      if (Number.isFinite(dur) && dur > 0) {
+        playlist[currentIndex].duration = dur;
+        seekBar.max = String(dur);
+        trackMeta.textContent = 'MV 動画トラック / ' + formatTime(dur);
+        updateTimeUI(videoPlayer.currentTime || 0, dur);
+        renderPlaylist();
+      }
+    }
+  });
+
+  playPauseBtn.addEventListener('click', () => {
+    if (isPlaying) pausePlayback();
+    else startPlayback();
+  });
+
+  stopBtn.addEventListener('click', stopPlayback);
+
+  prevBtn.addEventListener('click', () => {
+    if (playlist.length < 2) return;
+    const prevIdx = (currentIndex - 1 + playlist.length) % playlist.length;
+    loadTrack(prevIdx, true);
+  });
+
+  nextBtn.addEventListener('click', () => {
+    if (playlist.length < 2) return;
+    const nextIdx = (currentIndex + 1) % playlist.length;
+    loadTrack(nextIdx, true);
+  });
+
+  seekBar.addEventListener('input', () => {
+    isSeeking = true;
+    const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+    if (track) updateTimeUI(parseFloat(seekBar.value), track.duration);
+  });
+
+  seekBar.addEventListener('change', () => {
+    try {
+      trackOffset = parseFloat(seekBar.value) || 0;
+      isSeeking = false;
+      const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+      if (!track) return;
+      if (isPlaying) {
+        startPlayback();
+      } else {
+        if (track.isVideo) {
+          videoPlayer.currentTime = trackOffset;
+        }
+        updateTimeUI(trackOffset, track.duration);
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('シークに失敗しました。', 'error');
+    }
+  });
+
+  function setKey(k) {
+    currentKey = Math.max(-6, Math.min(6, k));
+    keyValEl.textContent = currentKey > 0 ? '+' + currentKey : String(currentKey);
+    updatePitchBadge();
+  }
+  keyDownBtn.addEventListener('click', () => setKey(currentKey - 1));
+  keyUpBtn.addEventListener('click', () => setKey(currentKey + 1));
+
+  function setTempo(t) {
+    const clamped = Math.max(0.70, Math.min(1.30, Math.round(t * 20) / 20));
+    if (isPlaying && audioCtx) {
+      trackOffset = getCurrentPos();
+      playStartCtxTime = audioCtx.currentTime;
+    }
+    currentTempo = clamped;
+    tempoValEl.textContent = currentTempo.toFixed(2) + 'x';
+    const track = currentIndex >= 0 ? playlist[currentIndex] : null;
+    if (track && track.isVideo) {
+      videoPlayer.playbackRate = currentTempo;
+    }
+    if (bufferSourceNode && audioCtx) {
+      bufferSourceNode.playbackRate.setTargetAtTime(currentTempo, audioCtx.currentTime, 0.02);
+    }
+    updatePitchBadge();
+  }
+  tempoDownBtn.addEventListener('click', () => setTempo(currentTempo - 0.05));
+  tempoUpBtn.addEventListener('click', () => setTempo(currentTempo + 0.05));
+
+  origResetBtn.addEventListener('click', () => {
+    setKey(0);
+    setTempo(1.00);
+    showToast('原曲設定（KEY 0 / TEMPO 1.00x）にリセットしました。', '');
+  });
+
+  vocalCutSlider.addEventListener('input', () => {
+    vocalCutPct = parseInt(vocalCutSlider.value, 10) || 0;
+    applyMixerGains();
+  });
+  guideVocalSlider.addEventListener('input', () => {
+    guideVocalPct = parseInt(guideVocalSlider.value, 10) || 0;
+    applyMixerGains();
+  });
+  bassKeepSlider.addEventListener('input', () => {
+    bassKeepPct = parseInt(bassKeepSlider.value, 10) || 0;
+    applyMixerGains();
+  });
+  masterVolSlider.addEventListener('input', () => {
+    masterVolPct = parseInt(masterVolSlider.value, 10) || 0;
+    applyMixerGains();
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('load', () => {
+    resizeCanvas();
+    drawGrid(canvas.width, canvas.height);
+    applyMixerGains();
+    updatePitchBadge();
+    updateVideoStageUI();
+    updateTransportUI();
+  });
+})();
+</script>
+</body>
+</html>
